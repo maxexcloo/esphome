@@ -4,3 +4,4 @@ web_server:
     password: !secret web_server_password
     type: digest
     username: !secret web_server_username
+  ota: false
