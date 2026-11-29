@@ -5,7 +5,7 @@ Configurations for the ESPHome devices in my homelab.
 ## Development
 
 Install the [shared Mise configuration](https://github.com/maxexcloo/dotfiles#shared-tools--tasks)
-before running local Mise tasks.
+before running local Mise tasks. The local ESPHome task requires `flock`.
 
 Install the pinned tools and run all checks with Mise:
 

@@ -9,6 +9,9 @@ python = "3.14"
 description = "Run ESPHome With Secrets From fnox"
 # An existing secrets.yaml, as in CI, is used as is.
 run = '''
+# Lock the checkout directory through transient file cleanup.
+exec 9<.
+flock --exclusive 9 || exit
 if [ ! -e secrets.yaml ]; then
   trap 'rm -f secrets.yaml' EXIT
   trap 'exit 130' INT TERM
