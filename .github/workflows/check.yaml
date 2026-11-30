@@ -61,7 +61,7 @@ jobs:
         uses: maxexcloo/dotfiles/.github/actions/mise@main
         with:
           project-tools: true
-          tools: jq uv
+          tools: uv
       - name: Create Test Secrets
         run: |
           printf '%s\n' \
