@@ -3,21 +3,3 @@
 "pipx:esphome" = "2026.11.1"
 # ESPHome requires Python below 3.15.
 python = "3.14"
-
-# Development
-[tasks.esphome]
-description = "Run ESPHome With Secrets From fnox"
-# An existing secrets.yaml is used as is.
-run = '''
-# Lock the checkout directory through transient file cleanup.
-exec 9<.
-python -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)' || exit
-if [ ! -e secrets.yaml ]; then
-  trap 'rm -f secrets.yaml' EXIT
-  trap 'exit 130' INT TERM
-  # Keep fnox's background daemon from inheriting the lock.
-  secrets=$(fnox export --format json 9<&-)
-  (umask 077 && printf '%s\n' "$secrets" | jq .secrets >secrets.yaml)
-fi
-esphome
-'''
