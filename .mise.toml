@@ -11,11 +11,12 @@ description = "Run ESPHome With Secrets From fnox"
 run = '''
 # Lock the checkout directory through transient file cleanup.
 exec 9<.
-flock --exclusive 9 || exit
+python -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)' || exit
 if [ ! -e secrets.yaml ]; then
   trap 'rm -f secrets.yaml' EXIT
   trap 'exit 130' INT TERM
-  secrets=$(fnox export --format json)
+  # Keep fnox's background daemon from inheriting the lock.
+  secrets=$(fnox export --format json 9<&-)
   (umask 077 && printf '%s\n' "$secrets" | jq .secrets >secrets.yaml)
 fi
 esphome
