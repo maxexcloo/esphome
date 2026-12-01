@@ -1,6 +1,0 @@
-[secrets]
-api_encryption_key = { provider = "automation", value = "ESPHome/api_encryption_key" }
-web_server_password = { provider = "automation", value = "ESPHome/web_server_password" }
-web_server_username = { provider = "automation", value = "ESPHome/web_server_username" }
-wifi_password = { provider = "automation", value = "ESPHome/wifi_password" }
-wifi_ssid = { provider = "automation", value = "ESPHome/wifi_ssid" }
