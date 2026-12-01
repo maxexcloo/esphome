@@ -7,7 +7,7 @@ python = "3.14"
 # Development
 [tasks.esphome]
 description = "Run ESPHome With Secrets From fnox"
-# An existing secrets.yaml, as in CI, is used as is.
+# An existing secrets.yaml is used as is.
 run = '''
 # Lock the checkout directory through transient file cleanup.
 exec 9<.
