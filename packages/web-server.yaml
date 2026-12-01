@@ -1,7 +1,7 @@
 web_server:
+  ota: false
   version: 3
   auth:
     password: !secret web_server_password
     type: digest
     username: !secret web_server_username
-  ota: false
