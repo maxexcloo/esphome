@@ -33,8 +33,8 @@
 
 ## Validation
 
-- Never compile firmware locally. Verify with the Check workflow, which compiles
-  every device on pull requests and dispatches from a branch.
+- Verify firmware with the Check workflow, which compiles every device on pull
+  requests and dispatches from a branch.
 - Check Home Assistant impact before renaming devices or entities; names derive
   their entity IDs.
 - If Home Assistant OTA updates fail with "Device rejected the handshake",
