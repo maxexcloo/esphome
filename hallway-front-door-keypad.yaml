@@ -9,7 +9,7 @@ packages:
 
 external_components:
   # renovate: datasource=git-refs depName=https://github.com/pierluigizagaria/switchbot-keypad-bridge
-  - source: github://pierluigizagaria/switchbot-keypad-bridge@992882e950c831034469457b971eaaa35e7ccbdf
+  - source: github://pierluigizagaria/switchbot-keypad-bridge@35d2108be21a1356a97427f9970152f3f13369de
     components: [switchbot_keypad_bridge]
 
 switchbot_keypad_bridge:
