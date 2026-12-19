@@ -39,14 +39,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          # Pull requests check out a merge commit whose first parent is the base.
+          fetch-depth: 2
           persist-credentials: false
       - id: devices
         name: Discover Devices
-        run: echo "devices=$(git ls-files ':(glob)*.yaml' | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- .github/workflows/check.yaml .mise.toml components packages; then
+            devices=$(git diff --diff-filter=d --name-only --no-renames HEAD^1 HEAD -- ':(glob)*.yaml' | jq -Rnc '[inputs]')
+          else
+            devices=$(git ls-files ':(glob)*.yaml' | jq -Rnc '[inputs]')
+          fi
+          echo "devices=$devices" >> "$GITHUB_OUTPUT"
 
   compile:
     name: Compile ${{ matrix.device }}
     needs: prepare
+    if: needs.prepare.outputs.devices != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
