@@ -4,7 +4,7 @@
   packageRules: [
     {
       description: "Keep Python within the range ESPHome supports",
-      allowedVersions: "<3.15",
+      allowedVersions: "<3.16",
       matchDepNames: ["python"],
     },
   ],
