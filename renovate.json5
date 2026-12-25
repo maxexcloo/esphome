@@ -3,8 +3,8 @@
   extends: ["github>maxexcloo/dotfiles//renovate/default.json5"],
   packageRules: [
     {
-      description: "Keep Python within the range ESPHome supports",
-      allowedVersions: "<3.16",
+      description: "Hold Python until ruamel.yaml.clib publishes 3.15 wheels",
+      allowedVersions: "<3.15",
       matchDepNames: ["python"],
     },
   ],
