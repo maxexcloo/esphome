@@ -33,25 +33,46 @@ jobs:
   prepare:
     name: Prepare
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     outputs:
       devices: ${{ steps.devices.outputs.devices }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # Pull requests check out a merge commit whose first parent is the base.
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - id: devices
         name: Discover Devices
         run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- .github/workflows/check.yaml .mise.toml components packages; then
-            devices=$(git diff --diff-filter=d --name-only --no-renames HEAD^1 HEAD -- ':(glob)*.yaml' | jq -Rnc '[inputs]')
+          case "$GITHUB_EVENT_NAME" in
+            # Pull requests check out a merge commit whose first parent is the base.
+            pull_request) base=HEAD^1 ;;
+            # The last push that passed, so changes in cancelled or failed runs still compile.
+            push) base=$(gh run list --branch main --event push --json headSha --jq '.[].headSha' --limit 1 --status success --workflow check.yaml) || base= ;;
+            *) base= ;;
+          esac
+          # A missing or unreachable base also compiles everything.
+          if [ -n "$base" ] && git diff --quiet "$base" HEAD -- .github/workflows/check.yaml .mise.toml; then
+            affected=$(git diff --name-only --no-renames "$base" HEAD -- ':(glob)*.yaml' components packages)
+            # Add files naming an affected package or component until none are left.
+            while
+              names=$(sed -nE 's#^(components|packages)/([^/]+).*#\2#p' <<< "$affected" | sort -u)
+              found=$([ -z "$names" ] || git grep -Flf <(echo "$names") -- ':(glob)*.yaml' components packages || true)
+              all=$(printf '%s\n' "$affected" "$found" | sort -u)
+              [ "$all" != "$affected" ]
+            do
+              affected=$all
+            done
           else
-            devices=$(git ls-files ':(glob)*.yaml' | jq -Rnc '[inputs]')
+            affected=$(git ls-files ':(glob)*.yaml')
           fi
-          echo "devices=$devices" >> "$GITHUB_OUTPUT"
+          devices=$(git ls-files ':(glob)*.yaml' | grep -Fxf <(echo "$affected") | jq -Rnc '[inputs]')
+          echo "devices=$devices" | tee -a "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   compile:
     name: Compile ${{ matrix.device }}
@@ -82,8 +103,9 @@ jobs:
             'wifi_ssid: test-network' \
             >secrets.yaml
       # Build outputs are not cached because the compile rebuilds them regardless.
-      - name: Cache ESPHome Toolchains
-        uses: actions/cache@v6
+      - id: toolchains
+        name: Restore ESPHome Toolchains
+        uses: actions/cache/restore@v6
         with:
           key: esphome-${{ runner.os }}-${{ hashFiles('.mise.toml') }}
           path: ~/.cache/esphome
@@ -91,6 +113,13 @@ jobs:
         run: mise exec -- esphome compile "$DEVICE"
         env:
           DEVICE: ${{ matrix.device }}
+      # Caches saved by pull requests are invisible to main and other pull requests.
+      - if: github.ref == 'refs/heads/main' && steps.toolchains.outputs.cache-hit != 'true'
+        name: Save ESPHome Toolchains
+        uses: actions/cache/save@v6
+        with:
+          key: ${{ steps.toolchains.outputs.cache-primary-key }}
+          path: ~/.cache/esphome
 
   check:
     if: always()
