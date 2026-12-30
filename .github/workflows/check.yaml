@@ -17,18 +17,9 @@ concurrency:
 jobs:
   checks:
     name: Run Checks
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Set Up Shared Tools & Tasks
-        uses: maxexcloo/dotfiles/.github/actions/mise@main
-        with:
-          tools: arbitre node oxfmt ruff
-      - name: Run Checks
-        run: mise run check
+    uses: maxexcloo/dotfiles/.github/workflows/reusable-check.yaml@main
+    with:
+      tools: ruff
 
   prepare:
     name: Prepare
@@ -69,7 +60,8 @@ jobs:
           else
             affected=$(git ls-files ':(glob)*.yaml')
           fi
-          devices=$(git ls-files ':(glob)*.yaml' | grep -Fxf <(echo "$affected") | jq -Rnc '[inputs]')
+          # Unlike grep, comm succeeds when no device is affected.
+          devices=$(comm -12 <(git ls-files ':(glob)*.yaml' | sort) <(sort <<< "$affected") | jq -Rnc '[inputs]')
           echo "devices=$devices" | tee -a "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -91,6 +83,7 @@ jobs:
       - name: Set Up Shared Tools & Tasks
         uses: maxexcloo/dotfiles/.github/actions/mise@main
         with:
+          base-tools: false
           project-tools: true
           tools: uv
       - name: Create Test Secrets
@@ -102,12 +95,22 @@ jobs:
             'wifi_password: test-password' \
             'wifi_ssid: test-network' \
             >secrets.yaml
+      # Some boards are set in remote packages, so read the chip from the resolved configuration.
+      - id: chip
+        name: Resolve Chip Family
+        run: |
+          chip=$(mise exec -- esphome config "$DEVICE" | sed -nE 's/^  variant: (\S+)$/\1/p')
+          [[ "$chip" =~ ^[A-Z0-9]+$ ]]
+          echo "chip=$chip" | tee -a "$GITHUB_OUTPUT"
+        env:
+          DEVICE: ${{ matrix.device }}
+      # Each chip family installs its own toolchains, so caches are not interchangeable.
       # Build outputs are not cached because the compile rebuilds them regardless.
       - id: toolchains
         name: Restore ESPHome Toolchains
         uses: actions/cache/restore@v6
         with:
-          key: esphome-${{ runner.os }}-${{ hashFiles('.mise.toml') }}
+          key: esphome-${{ runner.os }}-${{ steps.chip.outputs.chip }}-${{ hashFiles('.mise.toml') }}
           path: ~/.cache/esphome
       - name: Compile Device
         run: mise exec -- esphome compile "$DEVICE"
